@@ -45,15 +45,21 @@ static void load_entry() {
 	fseek(fp, 0, SEEK_END);
 	size_t file_size = ftell(fp);
 	fseek(fp, 0, SEEK_SET);
-	ret = fread((void *)(hw_mem + (ENTRY_START & 0x7FFFFFFF)), file_size, 1, fp);  // load .text segment to memory address 0x1fc00000
-	assert(ret == 1);
+	if(file_size > 0) {
+		ret = fread((void *)(hw_mem + (ENTRY_START & 0x7FFFFFFF)), file_size, 1, fp);  // load .text segment to memory address 0x00000000
+		assert(ret == 1);
+	}
+	fclose(fp);
 
 	fp = fopen("data.bin", "rb");
 	Assert(fp, "Can not open 'data.bin'");
 	fseek(fp, 0, SEEK_END);
 	file_size = ftell(fp);
 	fseek(fp, 0, SEEK_SET);
-	ret = fread((void *)(hw_mem + ((ENTRY_START + 0x10000) & 0x7FFFFFFF)), file_size, 1, fp);			// load .data segment to memory address 0x00000000
+	if(file_size > 0) {
+		ret = fread((void *)(hw_mem + ((ENTRY_START + 0x10000) & 0x7FFFFFFF)), file_size, 1, fp);  // load .data segment to memory address 0x00010000
+		assert(ret == 1);
+	}
 
 	fclose(fp);
 }

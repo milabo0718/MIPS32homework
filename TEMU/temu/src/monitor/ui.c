@@ -1,4 +1,5 @@
 #include "monitor.h"
+#include "expr.h"
 #include "temu.h"
 
 #include <errno.h>
@@ -122,16 +123,13 @@ static int cmd_x(char *args) {
 		return 0;
 	}
 
-	errno = 0;
-	char *addr_end = NULL;
-	unsigned long long vaddr_ll = strtoull(expr_str, &addr_end, 0);
-	addr_end = skip_spaces(addr_end);
-	if(addr_end == expr_str || errno != 0 || *addr_end != '\0' || vaddr_ll > UINT32_MAX) {
-		printf("Invalid address '%s'.\n", expr_str);
+	bool success = true;
+	uint32_t vaddr = expr(expr_str, &success);
+	if(!success) {
+		printf("Invalid address expression: '%s'.\n", expr_str);
 		return 0;
 	}
 
-	uint32_t vaddr = (uint32_t)vaddr_ll;
 	uint32_t paddr = vaddr & 0x7fffffff;
 	if((uint64_t)paddr + (uint64_t)n * 4 > HW_MEM_SIZE) {
 		printf("Memory address out of range: 0x%08x (physical 0x%08x, count %lld)\n", vaddr, paddr, n);
@@ -143,6 +141,24 @@ static int cmd_x(char *args) {
 		uint32_t data = mem_read(paddr + (uint32_t)i * 4, 4);
 		printf("0x%08x:  0x%08x\n", vaddr + (uint32_t)i * 4, data);
 	}
+	return 0;
+}
+
+static int cmd_p(char *args) {
+	char *p = skip_spaces(args);
+	if(p == NULL || *p == '\0') {
+		printf("Usage: p EXPR\n");
+		return 0;
+	}
+
+	bool success = true;
+	uint32_t val = expr(p, &success);
+	if(!success) {
+		printf("Invalid expression: '%s'\n", p);
+		return 0;
+	}
+
+	printf("0x%08x (%u)\n", val, val);
 	return 0;
 }
 
@@ -158,6 +174,7 @@ static struct {
 	{ "q", "Exit TEMU", cmd_q },
 	{ "si", "Step through N instructions (default 1)", cmd_si },
 	{ "info", "Print register state (info r) or watchpoint info (info w)", cmd_info },
+	{ "p", "Evaluate an expression", cmd_p },
 	{ "x", "Examine N 4-byte words of memory starting at EXPR", cmd_x }
 };
 

@@ -1,8 +1,10 @@
 #include "monitor.h"
 #include "expr.h"
+#include "watchpoint.h"
 #include "temu.h"
 
 #include <errno.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <readline/readline.h>
 #include <readline/history.h>
@@ -94,7 +96,7 @@ static int cmd_info(char *args) {
 		display_reg();
 	}
 	else if(len == 1 && *p == 'w') {
-		printf("No watchpoints.\n");
+		print_wp();
 	}
 	else {
 		printf("Unknown info subcommand '%.*s'. Usage: info r | info w\n", (int)len, p);
@@ -131,7 +133,7 @@ static int cmd_x(char *args) {
 	}
 
 	uint32_t paddr = vaddr & 0x7fffffff;
-	if((uint64_t)paddr + (uint64_t)n * 4 > HW_MEM_SIZE) {
+	if(n > HW_MEM_SIZE / 4 || (uint64_t)paddr + (uint64_t)n * 4 > HW_MEM_SIZE) {
 		printf("Memory address out of range: 0x%08x (physical 0x%08x, count %lld)\n", vaddr, paddr, n);
 		return 0;
 	}
@@ -162,6 +164,41 @@ static int cmd_p(char *args) {
 	return 0;
 }
 
+static int cmd_w(char *args) {
+	char *p = skip_spaces(args);
+	if(p == NULL || *p == '\0') {
+		printf("Usage: w EXPR\n");
+		return 0;
+	}
+
+	create_wp(p);
+	return 0;
+}
+
+static int cmd_d(char *args) {
+	char *p = skip_spaces(args);
+	if(p == NULL || *p == '\0') {
+		printf("Usage: d N\n");
+		return 0;
+	}
+
+	errno = 0;
+	char *endptr = NULL;
+	long no = strtol(p, &endptr, 10);
+	if(endptr == p || errno != 0 || no < 0 || no > INT_MAX) {
+		printf("Invalid watchpoint number: '%s'. Usage: d N\n", p);
+		return 0;
+	}
+	endptr = skip_spaces(endptr);
+	if(*endptr != '\0') {
+		printf("Invalid watchpoint number: '%s'. Usage: d N\n", p);
+		return 0;
+	}
+
+	delete_wp((int)no);
+	return 0;
+}
+
 static int cmd_help(char *args);
 
 static struct {
@@ -175,7 +212,9 @@ static struct {
 	{ "si", "Step through N instructions (default 1)", cmd_si },
 	{ "info", "Print register state (info r) or watchpoint info (info w)", cmd_info },
 	{ "p", "Evaluate an expression", cmd_p },
-	{ "x", "Examine N 4-byte words of memory starting at EXPR", cmd_x }
+	{ "x", "Examine N 4-byte words of memory starting at EXPR", cmd_x },
+	{ "w", "Set a watchpoint on EXPR", cmd_w },
+	{ "d", "Delete watchpoint N", cmd_d }
 };
 
 #define NR_CMD (sizeof(cmd_table) / sizeof(cmd_table[0]))

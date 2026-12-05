@@ -1,6 +1,7 @@
 #include "monitor.h"
 #include "temu.h"
 
+#include <errno.h>
 #include <stdlib.h>
 #include <readline/readline.h>
 #include <readline/history.h>
@@ -8,6 +9,16 @@
 void cpu_exec(uint32_t);
 
 void display_reg();
+
+static char *skip_spaces(char *s) {
+	if(s == NULL) {
+		return NULL;
+	}
+	while(*s == ' ' || *s == '\t') {
+		s ++;
+	}
+	return s;
+}
 
 /* We use the `readline' library to provide more flexibility to read from stdin. */
 char* rl_gets() {
@@ -36,6 +47,105 @@ static int cmd_q(char *args) {
 	return -1;
 }
 
+static int cmd_si(char *args) {
+	char *p = skip_spaces(args);
+	if(p == NULL || *p == '\0') {
+		cpu_exec(1);
+		return 0;
+	}
+
+	errno = 0;
+	char *endptr = NULL;
+	long long n = strtoll(p, &endptr, 10);
+	if(endptr == p || errno != 0 || n <= 0 || n > UINT32_MAX) {
+		printf("Invalid argument for 'si': '%s'. Usage: si [N] (N > 0)\n", p);
+		return 0;
+	}
+	endptr = skip_spaces(endptr);
+	if(*endptr != '\0') {
+		printf("Invalid argument for 'si': '%s'. Usage: si [N] (N > 0)\n", p);
+		return 0;
+	}
+
+	cpu_exec((uint32_t)n);
+	return 0;
+}
+
+static int cmd_info(char *args) {
+	char *p = skip_spaces(args);
+	if(p == NULL || *p == '\0') {
+		printf("Missing subcommand. Usage: info r | info w\n");
+		return 0;
+	}
+
+	char *end = p;
+	while(*end != '\0' && *end != ' ' && *end != '\t') {
+		end ++;
+	}
+	char *trailing = skip_spaces(end);
+	if(*trailing != '\0') {
+		printf("Too many arguments for 'info'. Usage: info r | info w\n");
+		return 0;
+	}
+
+	size_t len = (size_t)(end - p);
+	if(len == 1 && *p == 'r') {
+		display_reg();
+	}
+	else if(len == 1 && *p == 'w') {
+		printf("No watchpoints.\n");
+	}
+	else {
+		printf("Unknown info subcommand '%.*s'. Usage: info r | info w\n", (int)len, p);
+	}
+	return 0;
+}
+
+static int cmd_x(char *args) {
+	char *p = skip_spaces(args);
+	if(p == NULL || *p == '\0') {
+		printf("Usage: x N EXPR\n");
+		return 0;
+	}
+
+	errno = 0;
+	char *endptr = NULL;
+	long long n = strtoll(p, &endptr, 10);
+	if(endptr == p || errno != 0 || n <= 0 || (*endptr != ' ' && *endptr != '\t')) {
+		printf("Invalid count for 'x'. Usage: x N EXPR (N > 0)\n");
+		return 0;
+	}
+
+	char *expr_str = skip_spaces(endptr);
+	if(*expr_str == '\0') {
+		printf("Missing address expression. Usage: x N EXPR\n");
+		return 0;
+	}
+
+	errno = 0;
+	char *addr_end = NULL;
+	unsigned long long vaddr_ll = strtoull(expr_str, &addr_end, 0);
+	addr_end = skip_spaces(addr_end);
+	if(addr_end == expr_str || errno != 0 || *addr_end != '\0' || vaddr_ll > UINT32_MAX) {
+		printf("Invalid address '%s'.\n", expr_str);
+		return 0;
+	}
+
+	uint32_t vaddr = (uint32_t)vaddr_ll;
+	uint32_t paddr = vaddr & 0x7fffffff;
+	if((uint64_t)paddr + (uint64_t)n * 4 > HW_MEM_SIZE) {
+		printf("Memory address out of range: 0x%08x (physical 0x%08x, count %lld)\n", vaddr, paddr, n);
+		return 0;
+	}
+
+	long long i;
+	for(i = 0; i < n; i ++) {
+		uint32_t data = mem_read(paddr + (uint32_t)i * 4, 4);
+		printf("0x%08x:  0x%08x\n", vaddr + (uint32_t)i * 4, data);
+	}
+	return 0;
+}
+
 static int cmd_help(char *args);
 
 static struct {
@@ -45,10 +155,10 @@ static struct {
 } cmd_table [] = {
 	{ "help", "Display informations about all supported commands", cmd_help },
 	{ "c", "Continue the execution of the program", cmd_c },
-	{ "q", "Exit TEMU", cmd_q }
-
-	/* TODO: Add more commands */
-
+	{ "q", "Exit TEMU", cmd_q },
+	{ "si", "Step through N instructions (default 1)", cmd_si },
+	{ "info", "Print register state (info r) or watchpoint info (info w)", cmd_info },
+	{ "x", "Examine N 4-byte words of memory starting at EXPR", cmd_x }
 };
 
 #define NR_CMD (sizeof(cmd_table) / sizeof(cmd_table[0]))

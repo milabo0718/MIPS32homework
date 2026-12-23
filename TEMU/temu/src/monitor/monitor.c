@@ -7,6 +7,7 @@ char *exec_file;
 void init_regex();
 void init_wp_pool();
 void init_ddr3();
+void reset_branch_state();
 
 FILE *log_fp = NULL;
 
@@ -70,7 +71,11 @@ void restart() {
 	/* Read the entry code into memory. */
 	load_entry();
 
-	/* Set the initial instruction pointer. */
+	/* Clear registers and branch state, then set initial PC. */
+	memset(cpu.gpr, 0, sizeof(cpu.gpr));
+	cpu.hi = 0;
+	cpu.lo = 0;
+	reset_branch_state();
 	cpu.pc = ENTRY_START;
 
 	/* Initialize DRAM. */

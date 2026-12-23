@@ -110,8 +110,8 @@ class InstructionTests(unittest.TestCase):
             r_type(8, 9, 10, 0x21),  # addu $t2, $t0, $t1
             i_type(0x0F, 0, 11, 0x7FFF),
             i_type(0x0D, 11, 11, 0xFFFF),
-            r_type(10, 11, 11, 0x20),  # signed overflow, rd == rt
-        ], {"$zero": 0, "$t0": 0xFFFFFFFF, "$t1": 2, "$t2": 1, "$t3": 0x80000000},
+            r_type(10, 11, 11, 0x20),  # signed overflow leaves rd unchanged
+        ], {"$zero": 0, "$t0": 0xFFFFFFFF, "$t1": 2, "$t2": 1, "$t3": 0x7FFFFFFF},
             assembly=[
                 "addiu $t0, $zero, -1", "addiu $zero, $zero, 9", "addiu $t1, $zero, 2",
                 "addu $t2, $t0, $t1", "lui $t3, 0x7fff", "ori $t3, $t3, 0xffff",

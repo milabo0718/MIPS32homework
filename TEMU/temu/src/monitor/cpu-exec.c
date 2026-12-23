@@ -11,6 +11,19 @@
 
 int temu_state = STOP;
 
+static bool branch_delay_slot = false;
+static uint32_t branch_target = 0;
+
+void set_branch_target(uint32_t target) {
+	branch_delay_slot = true;
+	branch_target = target;
+}
+
+void reset_branch_state(void) {
+	branch_delay_slot = false;
+	branch_target = 0;
+}
+
 void exec(uint32_t);
 
 char assembly[80];
@@ -51,11 +64,20 @@ void cpu_exec(volatile uint32_t n) {
 		}
 #endif
 
+		bool in_delay_slot = branch_delay_slot;
+		uint32_t target = branch_target;
+		branch_delay_slot = false;
+
 		/* Execute one instruction, including instruction fetch,
 		 * instruction decode, and the actual execution. */
 		exec(pc);
 
-		cpu.pc += 4;
+		if(in_delay_slot) {
+			cpu.pc = target;
+		}
+		else {
+			cpu.pc += 4;
+		}
 
 #ifdef DEBUG
 		print_bin_instr(pc_temp);

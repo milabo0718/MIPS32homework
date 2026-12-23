@@ -30,6 +30,15 @@ static inline uint32_t instr_fetch(uint32_t addr, size_t len) {
 	return mem_read(addr, len);
 }
 
+static inline void write_reg(uint32_t reg, uint32_t val) {
+	if(reg != R_ZERO) {
+		reg_w(reg) = val;
+	}
+}
+
+void set_branch_target(uint32_t target);
+void reset_branch_state(void);
+
 /* shared by all helper function */
 extern Operands ops_decoded;
 

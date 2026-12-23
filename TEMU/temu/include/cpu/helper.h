@@ -23,11 +23,11 @@
 
 #define REG_NAME(index) regfile[index]
 
-/* All function defined with 'make_helper' return the length of the operation. */
+/* Helpers receive the virtual PC. Only the memory access uses a physical address. */
 #define make_helper(name) void name(uint32_t pc)
 
 static inline uint32_t instr_fetch(uint32_t addr, size_t len) {
-	return mem_read(addr, len);
+	return mem_read(addr & 0x7fffffffu, len);
 }
 
 /* shared by all helper function */

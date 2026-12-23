@@ -28,7 +28,6 @@ void print_bin_instr(uint32_t pc) {
 /* Simulate how the MiniMIPS32 CPU works. */
 void cpu_exec(volatile uint32_t n) {
 	
-	uint32_t pc;
 	if(temu_state == END) {
 		printf("Program execution has ended. To restart the program, exit TEMU and run again.\n");
 		return;
@@ -41,10 +40,11 @@ void cpu_exec(volatile uint32_t n) {
 
 	for(; n > 0; n --) {
 
-		pc = cpu.pc & 0x7fffffff;  // map the virtual address to the physical address
-		
+		const uint32_t pc = cpu.pc;
+		cpu.next_pc = pc + 4u;
+		cpu.wb = (Writeback){0};
+
 #ifdef DEBUG
-		uint32_t pc_temp = pc;
 		if((n & 0xffff) == 0) {
 			
 			fputc('.', stderr);
@@ -55,10 +55,11 @@ void cpu_exec(volatile uint32_t n) {
 		 * instruction decode, and the actual execution. */
 		exec(pc);
 
-		cpu.pc += 4;
+		/* A taken branch can override next_pc before this single commit. */
+		cpu.pc = cpu.next_pc;
 
 #ifdef DEBUG
-		print_bin_instr(pc_temp);
+		print_bin_instr(pc);
 		strcat(asm_buf, assembly);
 		Log_write("%s\n", asm_buf);
 		if(n_temp < MAX_INSTR_TO_PRINT) {

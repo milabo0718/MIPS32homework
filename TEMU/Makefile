@@ -48,6 +48,8 @@ test: export MAKEFLAGS :=
 test:
 	python3 tests/test_temu_debugger.py
 	python3 tests/test_temu_isa.py
+	$(CC) $(CFLAGS) -o $(BUILD_DIR)test_writeback tests/test_writeback.c $(filter-out $(SRC_DIR)/main.c,$(SRCS)) $(LDFLAGS)
+	$(BUILD_DIR)test_writeback
 
 clean-temu:
 	rm -f -r $(BUILD_DIR)

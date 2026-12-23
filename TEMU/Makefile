@@ -1,6 +1,6 @@
 include mips_sc/src/Makefile.testcase
 
-.PHONY: run clean
+.PHONY: run clean clean-temu test
 
 ifndef INCLUDE_DIR
 INCLUDE_DIR := ./temu/include
@@ -20,6 +20,7 @@ LDFLAGS := -lreadline
 
 # Files to be compiled
 SRCS := $(wildcard $(SRC_DIR)/*.c) $(wildcard $(SRC_DIR)/memory/*.c) $(wildcard $(SRC_DIR)/cpu/*.c) $(wildcard $(SRC_DIR)/monitor/*.c)
+HEADERS := $(wildcard $(INCLUDE_DIR)/*.h $(INCLUDE_DIR)/*/*.h)
 
 TEMU_TARGET := temu
 
@@ -35,12 +36,18 @@ export	BUILD_DIR
 # Rules of Compilation
 # ********************
 
-$(BUILD_DIR)$(TEMU_TARGET): 
+$(BUILD_DIR)$(TEMU_TARGET): $(SRCS) $(HEADERS)
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(CFLAGS) -o $@ $(SRCS) $(LDFLAGS)
 
 run: $(BUILD_DIR)$(TEMU_TARGET)
 	@./$(BUILD_DIR)$(TEMU_TARGET) $(USER_PROGRAM)
+
+# Python starts independent builds without the parent make's jobserver descriptors.
+test: export MAKEFLAGS :=
+test:
+	python3 tests/test_temu_debugger.py
+	python3 tests/test_temu_isa.py
 
 clean-temu:
 	rm -f -r $(BUILD_DIR)

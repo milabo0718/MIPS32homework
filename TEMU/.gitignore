@@ -1,0 +1,6 @@
+/build/
+/tests/__pycache__/
+/mips_sc/build/
+/inst.bin
+/data.bin
+/log.txt

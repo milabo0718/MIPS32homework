@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
 """Automated regression suite for the TEMU console debugger (Sections 3.0 - 3.4)."""
 
-import os
 import re
-import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-TEMU_DIR = Path(__file__).resolve().parent.parent
-TEMU_BIN = TEMU_DIR / "build" / "temu"
+from temu_runner import TEMU_BIN, TEMU_DIR, run_temu, write_bins
 
 LOGIC_INST_WORDS = [
     0x3C011010,  # 0x80000000: lui $at, 0x1010
@@ -25,25 +22,7 @@ DATA_WORDS = [0x11223344, 0x55667788, 0xAABBCCDD, 0xDEADBEEF]
 
 
 def write_test_bins(workdir: Path, empty_data: bool = False) -> None:
-    inst_bytes = b"".join(struct.pack("<I", w) for w in LOGIC_INST_WORDS)
-    (workdir / "inst.bin").write_bytes(inst_bytes)
-    if empty_data:
-        (workdir / "data.bin").write_bytes(b"")
-    else:
-        data_bytes = b"".join(struct.pack("<I", w) for w in DATA_WORDS)
-        (workdir / "data.bin").write_bytes(data_bytes)
-
-
-def run_temu(commands: str, workdir: Path) -> subprocess.CompletedProcess:
-    proc = subprocess.run(
-        [str(TEMU_BIN), "logic"],
-        input=commands,
-        text=True,
-        capture_output=True,
-        cwd=str(workdir),
-        timeout=15,
-    )
-    return proc
+    write_bins(workdir, LOGIC_INST_WORDS, () if empty_data else DATA_WORDS)
 
 
 def assert_contains(output: str, pattern: str, msg: str) -> None:

@@ -41,7 +41,7 @@ def assemble_and_link(asm_path: Path, workdir: Path, toolchain: tuple[str, str, 
     obj = workdir / "prog.o"
     elf = workdir / "prog.elf"
     subprocess.run(
-        [cc, "-mips1", "-EL", "-I", str(MIPS_SRC_DIR), "-c", str(asm_path), "-o", str(obj)],
+        [cc, "-mips1", "-mfp32", "-EL", "-I", str(MIPS_SRC_DIR), "-c", str(asm_path), "-o", str(obj)],
         check=True,
         capture_output=True,
         text=True,

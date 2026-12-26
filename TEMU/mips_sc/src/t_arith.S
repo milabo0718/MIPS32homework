@@ -1,6 +1,6 @@
 #include "trap.h"
-    # Expected: zero=0, t0=ffffffff, t1=2, t2=1, t3=80000000.
-    # TEMU treats add overflow as 32-bit wraparound.
+    # Expected: zero=0, t0=ffffffff, t1=2, t2=1, t3=7fffffff.
+    # Signed add overflows, so t3 is unchanged and no trace entry is emitted.
     .set noat
     .globl main
     .text

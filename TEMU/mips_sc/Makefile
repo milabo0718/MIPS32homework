@@ -19,7 +19,7 @@ LD := $(CROSS_COMPILE)ld
 OBJCOPY := $(CROSS_COMPILE)objcopy
 OBJDUMP := $(CROSS_COMPILE)objdump
 
-CFLAGS := -mips1 -EL
+CFLAGS := -mips1 -mfp32 -EL
 
 ifeq ($(DEBUG), true)
 CFLAGS += -g
@@ -49,7 +49,7 @@ $(TESTCASE_BUILD_DIR)$(USER_PROGRAM).o: $(TESTCASE_SRC_DIR)$(USER_PROGRAM).S
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(TESTCASE_BUILD_DIR)$(USER_PROGRAM): default.ld $(OBJECTS)
-	$(LD) -T default.ld $(CFLAGS) $(OBJECTS) -o $@
+	$(LD) -T default.ld -EL $(OBJECTS) -o $@
 	$(OBJDUMP) -alD $@ > $@.asm
 
 inst.bin: $(TESTCASE_BUILD_DIR)$(USER_PROGRAM)

@@ -1,4 +1,6 @@
 #include "temu.h"
+#include "monitor.h"
+#include <stdlib.h>
 
 #define ENTRY_START 0x80000000
 
@@ -10,10 +12,38 @@ void init_ddr3();
 void reset_branch_state();
 
 FILE *log_fp = NULL;
+static FILE *trace_fp;
 
 static void init_log() {
 	log_fp = fopen("log.txt", "w");
 	Assert(log_fp, "Can not open 'log.txt'");
+
+	trace_fp = fopen("trace.txt", "w");
+	if(!trace_fp) {
+		perror("Cannot open trace.txt");
+		exit(EXIT_FAILURE);
+	}
+}
+
+void trace_writeback(uint32_t pc) {
+	if(!trace_fp || !cpu.wb.valid || cpu.wb.index == R_ZERO) {
+		return;
+	}
+
+	/* Make the completed instruction visible even when a watchpoint stops execution. */
+	if(fprintf(trace_fp, "%08x %02x %08x\n", pc, (unsigned)cpu.wb.index, cpu.wb.value) < 0
+			|| fflush(trace_fp) != 0) {
+		perror("Cannot write trace.txt");
+		exit(EXIT_FAILURE);
+	}
+}
+
+void close_monitor(void) {
+	fclose(log_fp);
+	if(fclose(trace_fp) != 0) {
+		perror("Cannot close trace.txt");
+		exit(EXIT_FAILURE);
+	}
 }
 
 static void welcome() {

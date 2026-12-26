@@ -48,6 +48,7 @@ test: export MAKEFLAGS :=
 test:
 	python3 tests/test_temu_debugger.py
 	python3 tests/test_temu_isa.py
+	python3 tests/test_temu_trace.py
 	$(CC) $(CFLAGS) -o $(BUILD_DIR)test_writeback tests/test_writeback.c $(filter-out $(SRC_DIR)/main.c,$(SRCS)) $(LDFLAGS)
 	$(BUILD_DIR)test_writeback
 
@@ -57,6 +58,6 @@ clean-temu:
 clean:
 	rm -f -r $(BUILD_DIR)
 	rm -f -r ./mips_sc/build
-	rm -f log.txt
+	rm -f log.txt trace.txt
 	rm -f *.bin
 

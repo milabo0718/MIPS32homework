@@ -143,7 +143,6 @@ class InstructionTests(unittest.TestCase):
                     i_type(0x0D, 0, 8, 1), word, r_type(0, 8, 9, 0x21),
                 ], {"$zero": 0, "$0": 0, "$t0": 1, "$t1": 1})
 
-    @unittest.skip("D3: sb, lb, lw and sw")
     def test_memory(self):
         self.check_program([
             i_type(0x0F, 0, 16, 0x8001),  # lui $s0, 0x8001
@@ -155,13 +154,13 @@ class InstructionTests(unittest.TestCase):
         ], {"$t1": 0xFFFFFF80, "$t2": 0x11228044, "*0x80010004": 0x11228044},
             data=[0x11223344, 0])
 
-    @unittest.skip("D4: taken beq without a delay slot")
     def test_branch(self):
         self.check_program([
-            i_type(0x04, 0, 0, 1),  # beq $zero, $zero, +1
-            i_type(0x0D, 0, 8, 1),  # skipped
+            i_type(0x04, 0, 0, 2),  # beq $zero, $zero, +2
+            i_type(0x0D, 0, 8, 1),  # delay slot
+            i_type(0x0D, 0, 8, 9),  # skipped
             i_type(0x0D, 0, 9, 2),  # branch target
-        ], {"$t0": 0, "$t1": 2}, steps=2)
+        ], {"$t0": 1, "$t1": 2}, steps=3)
 
 
 if __name__ == "__main__":

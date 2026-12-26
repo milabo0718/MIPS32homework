@@ -71,6 +71,7 @@ void cpu_exec(volatile uint32_t n) {
 		/* Execute one instruction, including instruction fetch,
 		 * instruction decode, and the actual execution. */
 		exec(pc);
+		trace_writeback(pc);
 
 		if(in_delay_slot) {
 			cpu.pc = target;

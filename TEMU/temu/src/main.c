@@ -1,5 +1,5 @@
+#include "monitor.h"
 
-void init_monitor(int, char *[]);
 void restart();
 void ui_mainloop();
 
@@ -16,6 +16,7 @@ int main(int argc, char *argv[]) {
 
 	/* Receive commands from user. */
 	ui_mainloop();
+	close_monitor();
 
 	return 0;
 }
